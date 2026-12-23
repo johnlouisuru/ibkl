@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Print player badges — Isang Bala Ka Lang</title>
+  <link rel="icon" href="data:,">
+  <style>
+    :root { --accent: #0aa5b8; }
+    * { box-sizing: border-box; }
+    body { margin: 0; font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: #111; background: #eef2f5; }
+    .controls { max-width: 820px; margin: 0 auto; padding: 20px 16px; }
+    h1 { margin: 0 0 4px; font-size: 24px; }
+    .muted { color: #556; }
+    .picker { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0; }
+    .picker label { display: flex; align-items: center; gap: 6px; background: #fff; border: 1px solid #cdd; border-radius: 8px; padding: 6px 10px; cursor: pointer; }
+    .opts { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; margin-bottom: 14px; }
+    button { font: inherit; padding: 10px 18px; border-radius: 10px; border: 0; background: var(--accent); color: #fff; font-weight: 700; cursor: pointer; }
+    button.ghost { background: transparent; color: var(--accent); border: 1px solid var(--accent); }
+    ul { padding-left: 20px; }
+    .sheet { display: flex; flex-direction: column; align-items: center; gap: 20px; padding-bottom: 40px; }
+    .page {
+      width: 210mm; height: 297mm; background: #fff; box-shadow: 0 2px 14px rgba(0,0,0,.15);
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8mm;
+      padding: 12mm;
+    }
+    .page .num { font-size: 30mm; font-weight: 900; line-height: 1; }
+    .page .marker { width: 170mm; height: 170mm; }
+    .page .marker svg { width: 100%; height: 100%; display: block; shape-rendering: crispEdges; }
+    .page .foot { font-size: 4mm; color: #444; text-align: center; }
+    .page.half { height: 148.5mm; gap: 4mm; padding: 8mm; }
+    .page.half .marker { width: 105mm; height: 105mm; }
+    .page.half .num { font-size: 14mm; }
+    @media print {
+      @page { size: A4 portrait; margin: 0; }
+      body { background: #fff; }
+      .controls { display: none; }
+      .sheet { gap: 0; padding: 0; }
+      .page { box-shadow: none; break-after: page; }
+      .page.half { break-after: auto; }
+      .page.half:nth-child(2n) { break-after: page; }
+    }
+  </style>
+  <script src="/vendor/aruco/cv.js"></script>
+  <script src="/vendor/aruco/aruco.js"></script>
+</head>
+<body>
+  <div class="controls">
+    <h1>Print player badges</h1>
+    <p class="muted">Each player wears the badge with their number. The camera reads the black-and-white pattern to know who you hit.</p>
+    <div class="picker" id="picker"></div>
+    <div class="opts">
+      <label><input type="radio" name="size" value="full" checked> Large (1 per A4 page, longest range)</label>
+      <label><input type="radio" name="size" value="half"> Medium (2 per page)</label>
+      <label><input type="checkbox" id="twice" checked> Two copies each (chest + back)</label>
+    </div>
+    <p><button onclick="window.print()">🖨 Print</button> <button class="ghost" onclick="location.href='/'">Back to game</button></p>
+    <ul class="muted">
+      <li>Print at <b>100% / actual size</b>, no "fit to page" borders cropping the white edge.</li>
+      <li>Keep the <b>white border</b> around the black square: the camera needs it.</li>
+      <li>Matte paper works best. Glossy paper or plastic sleeves cause glare in the sun.</li>
+      <li>Tape it flat to your chest. Don't fold or crumple it. Light-coloured clothes help.</li>
+      <li>A large badge registers hits from about 3–4 m in good light, and about 6–7 m at the crosshair with <i>Long-range detection</i> on (game menu). Medium badges reach roughly 60% of that. Everyone should wear the same size.</li>
+    </ul>
+  </div>
+  <div class="sheet" id="sheet"></div>
+
+  <script type="module">
+    import { GAME } from '/js/config.js';
+    /* global AR */
+    const dict = new AR.Dictionary(GAME.markerDictionary);
+    const picker = document.getElementById('picker');
+    for (let b = GAME.minBadge; b <= GAME.maxBadge; b++) {
+      picker.insertAdjacentHTML('beforeend',
+        `<label><input type="checkbox" value="${b}" ${b <= 4 ? 'checked' : ''}> #${b}</label>`);
+    }
+    function render() {
+      const ids = [...picker.querySelectorAll('input:checked')].map((i) => Number(i.value));
+      const half = document.querySelector('input[name=size]:checked').value === 'half';
+      const copies = document.getElementById('twice').checked ? 2 : 1;
+      const sheet = document.getElementById('sheet');
+      sheet.innerHTML = '';
+      for (const id of ids) {
+        for (let c = 0; c < copies; c++) {
+          sheet.insertAdjacentHTML('beforeend', `
+            <div class="page ${half ? 'half' : ''}">
+              <div class="num">#${id}</div>
+              <div class="marker">${dict.generateSVG(id)}</div>
+              <div class="foot">ISANG BALA KA LANG · Badge #${id}${copies > 1 ? (c ? ' · BACK' : ' · FRONT') : ''}</div>
+            </div>`);
+        }
+      }
+    }
+    document.querySelector('.controls').addEventListener('change', render);
+    render();
+  </script>
+</body>
+</html>

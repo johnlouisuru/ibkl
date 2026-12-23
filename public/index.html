@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <meta name="theme-color" content="#05070d">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>Isang Bala Ka Lang — prototype</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='34' fill='none' stroke='%233ef0ff' stroke-width='8'/%3E%3Ccircle cx='50' cy='50' r='8' fill='%23ff3b5c'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <video id="cam" autoplay playsinline muted></video>
+  <canvas id="overlay"></canvas>
+  <div id="vignette"></div>
+  <div id="lowhp"></div>
+
+  <!-- ============ JOIN ============ -->
+  <section id="screen-join" class="screen">
+    <div class="card">
+      <h1 class="logo">ISANG BALA<span>KA LANG</span></h1>
+      <p class="tag">Camera blaster tag · prototype</p>
+
+      <form id="join-form" autocomplete="off">
+        <label>Your name
+          <input id="in-name" maxlength="16" placeholder="e.g. Ka Jose" required>
+        </label>
+        <label>Room code
+          <span class="row">
+            <input id="in-room" maxlength="6" placeholder="ABCD" autocapitalize="characters" required>
+            <button id="btn-newroom" type="button" class="ghost">New room</button>
+          </span>
+        </label>
+        <label>Badge number you're wearing
+          <select id="in-badge"></select>
+        </label>
+        <label class="check"><input type="checkbox" id="in-lefty"> Left-handed controls</label>
+        <button id="btn-join" class="primary" type="submit">Join game</button>
+        <p id="join-error" class="error" role="alert"></p>
+      </form>
+
+      <a class="link" href="/markers" target="_blank" rel="noopener">🖨 Print player badges</a>
+
+      <details class="howto">
+        <summary>How to play</summary>
+        <ol>
+          <li>Print a badge for each player and tape it to your chest (a second copy on your back works too).</li>
+          <li>Everyone opens this page on the same Wi-Fi, enters the <b>same room code</b>, and picks the badge number they're wearing.</li>
+          <li>Put the crosshair on another player's badge and press <b>FIRE</b>. The outline turns red when you're locked on.</li>
+          <li><b>Reload:</b> point your camera at the ground for a moment.</li>
+          <li>Swap weapons with the buttons at the bottom left. Most eliminations in 5 minutes (or first to 15) wins.</li>
+        </ol>
+      </details>
+      <p class="safety">⚠ Play only in an agreed area, away from roads and strangers. Watch where you're running. Nothing from the camera is recorded or uploaded.</p>
+    </div>
+  </section>
+
+  <!-- ============ HUD ============ -->
+  <section id="hud" class="hidden" aria-live="polite">
+    <header class="top">
+      <div class="health">
+        <div class="hp-label">❤ <b id="hp-num">100</b></div>
+        <div class="bar"><i id="hp-bar"></i></div>
+      </div>
+      <div class="center-top">
+        <div id="timer">LOBBY</div>
+        <div id="room-label"></div>
+      </div>
+      <div class="score">
+        <span>K <b id="kills">0</b></span>
+        <span>D <b id="deaths">0</b></span>
+        <button id="btn-menu" class="icon" aria-label="Menu">☰</button>
+      </div>
+    </header>
+
+    <div id="feed"></div>
+    <div id="banner"></div>
+
+    <div id="crosshair">
+      <svg viewBox="0 0 100 100" aria-hidden="true">
+        <circle cx="50" cy="50" r="18" />
+        <line x1="50" y1="14" x2="50" y2="30" />
+        <line x1="50" y1="70" x2="50" y2="86" />
+        <line x1="14" y1="50" x2="30" y2="50" />
+        <line x1="70" y1="50" x2="86" y2="50" />
+        <circle class="dot" cx="50" cy="50" r="2.5" />
+      </svg>
+      <div id="hitmarker"></div>
+      <div id="reload-ring">
+        <svg viewBox="0 0 100 100"><circle class="track" cx="50" cy="50" r="40"/><circle id="reload-arc" cx="50" cy="50" r="40"/></svg>
+      </div>
+    </div>
+    <div id="target-label"></div>
+    <div id="hint"></div>
+
+    <div id="gun" aria-hidden="true"></div>
+    <div id="muzzle"></div>
+
+    <footer class="bottom">
+      <div class="weapons" id="weapons"></div>
+      <div class="right">
+        <div class="ammo">
+          <div id="weapon-name"></div>
+          <div><b id="mag">12</b><span class="slash">/</span><span id="reserve">48</span></div>
+        </div>
+        <div class="buttons">
+          <button id="btn-reload" class="round small" aria-label="Reload">⟳</button>
+          <button id="btn-fire" class="round fire" aria-label="Fire">FIRE</button>
+        </div>
+      </div>
+    </footer>
+
+    <!-- Lobby -->
+    <div id="lobby-panel" class="panel">
+      <h2>Room <span id="lobby-code"></span></h2>
+      <div class="settings">
+        <div class="seg" id="seg-mode" role="group" aria-label="Hit detection">
+          <button data-mode="badge">🎯 Badges</button>
+          <button data-mode="body">🧍 Body</button>
+        </div>
+        <div class="seg" id="seg-teams" role="group" aria-label="Teams">
+          <button data-teams="0">Free-for-all</button>
+          <button data-teams="1">Red vs Blue</button>
+        </div>
+        <p id="mode-help" class="muted"></p>
+      </div>
+      <p class="muted">Practice: aim and fire. No damage until the match starts.</p>
+      <ul id="lobby-players" class="players"></ul>
+      <div class="row">
+        <button id="btn-invite" class="ghost">Invite</button>
+        <button id="btn-start" class="primary">Start match</button>
+      </div>
+      <p id="lobby-wait" class="muted">Waiting for the host to start…</p>
+    </div>
+
+    <!-- Outfit scan -->
+    <div id="scan-panel" class="panel">
+      <h2>Scanning <span id="scan-name"></span></h2>
+      <p class="muted">Stand 2–4 m away so their whole body fits on screen. They should face you, then turn slowly so their back gets scanned too.</p>
+      <div class="progress"><i id="scan-bar"></i></div>
+      <p id="scan-tip" class="tip"></p>
+      <div class="row"><button id="btn-scan-cancel" class="ghost">Cancel</button></div>
+    </div>
+
+    <!-- Dead -->
+    <div id="dead-panel" class="panel center">
+      <h2>ELIMINATED</h2>
+      <p id="dead-by"></p>
+      <p class="big" id="respawn-count"></p>
+    </div>
+
+    <!-- End -->
+    <div id="end-panel" class="panel">
+      <h2 id="end-title">Match over</h2>
+      <ol id="end-board" class="players board"></ol>
+      <div class="row">
+        <button id="btn-again" class="primary">Back to lobby</button>
+      </div>
+      <p id="end-wait" class="muted">Waiting for the host…</p>
+    </div>
+
+    <!-- Menu -->
+    <div id="menu-panel" class="panel">
+      <h2>Settings</h2>
+      <label class="check"><input type="checkbox" id="opt-longrange"> Long-range detection (uses more battery)</label>
+      <label class="check"><input type="checkbox" id="opt-debug"> Show performance stats</label>
+      <label class="check"><input type="checkbox" id="opt-lefty"> Left-handed controls</label>
+      <div class="row">
+        <button id="btn-leave" class="ghost danger">Leave game</button>
+        <button id="btn-menu-close" class="primary">Close</button>
+      </div>
+    </div>
+
+    <div id="debug"></div>
+    <div id="net-status"></div>
+  </section>
+
+  <div id="toast"></div>
+
+  <script type="module" src="/js/main.js"></script>
+</body>
+</html>
